@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "DevFlow",
+    "slug": "devflow",
+    "version": "0.1.0",
+    "orientation": "default",
+    "scheme": "devflow",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
