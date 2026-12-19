@@ -57,3 +57,27 @@ A step is **not finished** until its documentation is updated. After each step u
 - `README.md` and `docs/setup.md` — new commands, env variables, and troubleshooting entries
 
 Docs must be in clear, simple language and verified against the real code. Never document features that do not exist yet. Include docs in the commit.
+
+## Step Summary Rule (Two Layers)
+At the end of every step and every part, save a detailed two-layer summary as `docs/steps/step-XX-summary.md` (and link it from `docs/README.md` and `docs/progress.md`).
+- **Layer 1 — For Humans** (plain language, brief one-line explanation for any technical term):
+  - What was built and why
+  - What the user can now do (and what each role can or cannot do)
+  - Key decisions and reasons behind them
+  - How to test manually, step by step
+  - Known limitations and what comes next
+- **Layer 2 — For AI Agents and Developers** (precise and compact):
+  - Files created or changed, with a one-line purpose each
+  - Data model: tables, columns, relationships, constraints, cascades
+  - Endpoints: method, path, required role, success and error codes
+  - Invariants and rules that must never be broken
+  - Conventions used (error format, pagination, validation, naming, test patterns)
+  - Commands to migrate, run, and test
+  - Gotchas and decisions to respect in later steps
+
+## Current State (update after each step)
+- **Step 1 (done)**: Monorepo scaffold (`/backend`, `/app`, `/docs`), Docker Compose PostgreSQL 16, Flask health check (`/api/health`), Expo SDK 52 + Expo Router + RN Web + Jest starter.
+- **Step 2 (done)**: Auth & user model — `users` and `refresh_tokens` tables (migration `10f9d310c56c`), JWT access (15m) + rotating hashed refresh (7d) with reuse detection, web `HttpOnly` cookies (refresh scoped to `/api/auth/refresh`) + CSRF double-submit, native `expo-secure-store`, rate limiting (5/min/IP on login/register), production secret validation, Login/Register screens.
+- **Part A Housekeeping (done)**: Switched backend DB driver to `psycopg[binary]==3.3.10` (`postgresql+psycopg://`), uninstalled `psycopg2-binary`, pinned `query-string` to `7.1.3`, added README Troubleshooting and `AGENTS.md`.
+- **Step 3 Part B — Backend (done)**: `workspaces`, `workspace_members`, `projects`, and `project_members` tables (migration `af27769fc9bc`), RBAC decorators using ONLY `WorkspaceMember.role`, pagination & validation helpers, REST API for workspaces/members/projects/project members, `pytest` suite (22 tests).
+- **Next**: Step 3 Part C (Frontend workspace/project/member screens + role-based navigation), then Part D (full `/docs` suite + `/api/docs` Swagger/OpenAPI).

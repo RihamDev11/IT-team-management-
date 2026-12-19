@@ -8,6 +8,8 @@ from app.config import Config, validate_production_secrets
 from app.extensions import db, limiter, migrate
 from app.routes.auth import auth_bp
 from app.routes.health import health_bp
+from app.routes.projects import projects_bp
+from app.routes.workspaces import workspaces_bp
 
 
 def create_app(config_object: type[Config] | None = None) -> Flask:
@@ -46,6 +48,14 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
         ],
     )
 
+    @app.errorhandler(404)
+    def not_found(_error):
+        return jsonify({"error": "Resource not found."}), 404
+
+    @app.errorhandler(405)
+    def method_not_allowed(_error):
+        return jsonify({"error": "Method not allowed."}), 405
+
     @app.errorhandler(429)
     def rate_limit_exceeded(_error):
         return (
@@ -55,5 +65,7 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
 
     app.register_blueprint(health_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(workspaces_bp)
+    app.register_blueprint(projects_bp)
 
     return app

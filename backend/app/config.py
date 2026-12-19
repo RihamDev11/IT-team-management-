@@ -112,7 +112,7 @@ class Config:
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
 
-    API_VERSION = "0.2.0"
+    API_VERSION = "0.3.0"
 
 
 class TestingConfig(Config):

@@ -20,6 +20,9 @@ class User(db.Model):
     email = db.Column(db.String(255), unique=True, nullable=False, index=True)
     full_name = db.Column(db.String(120), nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
+    # NOTE: User.role is a default/legacy account field ONLY.
+    # NEVER use User.role for authorization. All workspace/project permissions
+    # MUST be checked against WorkspaceMember.role (see app/auth/permissions.py).
     role = db.Column(db.String(32), nullable=False, default="developer", server_default="developer")
     is_active = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utcnow)

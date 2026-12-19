@@ -12,3 +12,6 @@ This folder will hold project documentation (architecture diagrams, API referenc
 
 ## Out of Scope
 Chat/video, HR/payroll/billing, time tracking, AI code generation, other Git platforms, full CI/CD, and payments.
+
+## Step Summaries
+- [Step 3 Summary (Part A Housekeeping + Part B Backend)](./steps/step-03-summary.md)
