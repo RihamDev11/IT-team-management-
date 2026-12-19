@@ -44,9 +44,22 @@ py -m venv .venv
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 Copy-Item .env.example .env
+
+# Run database migrations (with PostgreSQL running)
+$env:FLASK_APP = "run:app"
+flask db upgrade
+
 python run.py
 ```
 The API will be available at `http://localhost:5000` (health check: `GET http://localhost:5000/api/health`).
+
+Common Alembic / Flask-Migrate commands (from `backend/` with `.venv` active):
+```powershell
+$env:FLASK_APP = "run:app"
+flask db upgrade      # apply pending migrations
+flask db downgrade    # roll back one migration
+flask db current      # show current revision
+```
 
 Run backend tests (inside `backend/` with `.venv` active):
 ```powershell

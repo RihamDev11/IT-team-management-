@@ -9,7 +9,9 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Link } from 'expo-router';
 
+import { useAuth } from '@/context/AuthContext';
 import { fetchHealth, type HealthResponse } from '@/services/api';
 
 type ConnectionState =
@@ -18,25 +20,27 @@ type ConnectionState =
   | { status: 'offline'; message: string };
 
 const PLANNED_MODULES = [
-  'Auth & Roles',
   'Workspaces & Projects',
   'Tasks & Kanban',
   'Sprints & Metrics',
   'GitHub Sync',
+  'Dashboard',
   'AI Assistant',
 ];
 
 /**
- * Baseline home screen for Step 1.
- * Adapts layout spacing and grid flow between phone and desktop browser viewports.
+ * Home screen displaying auth state and live backend health status.
+ * Adapts layout spacing and grid flow between phone and desktop viewports.
  */
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 768;
+  const { user, isLoading: authLoading, logout } = useAuth();
 
   const [connection, setConnection] = useState<ConnectionState>({
     status: 'loading',
   });
+  const [signingOut, setSigningOut] = useState(false);
 
   const checkBackend = useCallback(async () => {
     setConnection({ status: 'loading' });
@@ -54,6 +58,15 @@ export default function HomeScreen() {
     void checkBackend();
   }, [checkBackend]);
 
+  const handleLogout = async () => {
+    setSigningOut(true);
+    try {
+      await logout();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -64,7 +77,7 @@ export default function HomeScreen() {
       >
         <View style={[styles.card, isWide && styles.cardWide]}>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>Step 1 · Foundation</Text>
+            <Text style={styles.badgeText}>Step 2 · Authentication</Text>
           </View>
 
           <Text style={[styles.title, isWide && styles.titleWide]}>DevFlow</Text>
@@ -72,6 +85,71 @@ export default function HomeScreen() {
             Project management platform for software teams — one codebase for
             Web and Mobile.
           </Text>
+
+          <View style={styles.authBox}>
+            {authLoading ? (
+              <View style={styles.loadingRow}>
+                <ActivityIndicator size="small" color="#2563EB" />
+                <Text style={styles.statusDetail}>Checking session...</Text>
+              </View>
+            ) : user ? (
+              <View style={styles.signedInRow}>
+                <View style={styles.userInfo}>
+                  <Text style={styles.userName}>{user.full_name}</Text>
+                  <Text style={styles.userEmail}>{user.email}</Text>
+                  <View style={styles.roleBadge}>
+                    <Text style={styles.roleBadgeText}>{user.role}</Text>
+                  </View>
+                </View>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.secondaryButton,
+                    (pressed || signingOut) && styles.buttonPressed,
+                  ]}
+                  disabled={signingOut}
+                  onPress={() => void handleLogout()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign out"
+                >
+                  <Text style={styles.secondaryButtonText}>
+                    {signingOut ? 'Signing out...' : 'Sign out'}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={styles.authActions}>
+                <Text style={styles.statusDetail}>
+                  Sign in to access your projects and sprints.
+                </Text>
+                <View style={styles.actionRow}>
+                  <Link href="/login" asChild>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.button,
+                        pressed && styles.buttonPressed,
+                      ]}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.buttonText}>Sign in</Text>
+                    </Pressable>
+                  </Link>
+                  <Link href="/register" asChild>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.secondaryButton,
+                        pressed && styles.buttonPressed,
+                      ]}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.secondaryButtonText}>
+                        Create account
+                      </Text>
+                    </Pressable>
+                  </Link>
+                </View>
+              </View>
+            )}
+          </View>
 
           <View style={styles.statusBox} accessibilityLiveRegion="polite">
             <View style={styles.statusHeader}>
@@ -113,6 +191,7 @@ export default function HomeScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.button,
+                styles.recheckButton,
                 pressed && styles.buttonPressed,
               ]}
               onPress={() => void checkBackend()}
@@ -123,7 +202,7 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          <Text style={styles.sectionTitle}>Planned Modules</Text>
+          <Text style={styles.sectionTitle}>Upcoming Modules</Text>
           <View style={styles.grid}>
             {PLANNED_MODULES.map((moduleName) => (
               <View
@@ -194,7 +273,56 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: '#475569',
-    marginBottom: 24,
+    marginBottom: 20,
+  },
+  authBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginBottom: 16,
+  },
+  authActions: {
+    gap: 12,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  signedInRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  userInfo: {
+    gap: 2,
+  },
+  userName: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  userEmail: {
+    fontSize: 14,
+    color: '#475569',
+  },
+  roleBadge: {
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    backgroundColor: '#E0E7FF',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+  },
+  roleBadgeText: {
+    color: '#3730A3',
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'capitalize',
   },
   statusBox: {
     backgroundColor: '#F8FAFC',
@@ -252,11 +380,27 @@ const styles = StyleSheet.create({
   },
   button: {
     alignSelf: 'flex-start',
-    marginTop: 12,
     backgroundColor: '#2563EB',
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 8,
+  },
+  recheckButton: {
+    marginTop: 12,
+  },
+  secondaryButton: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 8,
+  },
+  secondaryButtonText: {
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '600',
   },
   buttonPressed: {
     opacity: 0.85,
