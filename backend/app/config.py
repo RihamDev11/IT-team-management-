@@ -94,7 +94,7 @@ class Config:
     # Database
     DATABASE_URL = os.getenv(
         "DATABASE_URL",
-        "postgresql://devflow_user:change_me_local_password@localhost:5432/devflow",
+        "postgresql+psycopg://devflow_user:change_me_local_password@localhost:5432/devflow",
     )
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False

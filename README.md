@@ -88,6 +88,34 @@ Run frontend tests (inside `app/`):
 npm test
 ```
 
+## Troubleshooting (Windows PowerShell)
+
+### `psycopg` / `psycopg2` driver mismatch
+The backend uses **`psycopg` v3** (`psycopg[binary]`) and SQLAlchemy expects the `postgresql+psycopg://` scheme. If you see `ModuleNotFoundError: No module named 'psycopg2'`:
+- Update `DATABASE_URL` in `backend/.env` from `postgresql://...` to `postgresql+psycopg://...`.
+- Make sure `backend/.venv` is active and run `pip install -r requirements.txt` inside `backend/`.
+
+### `query-string` version for `expo-router`
+`query-string` is pinned to **`7.1.3`** in `app/package.json` to stay compatible with `expo-router` and CommonJS/Metro resolution in Expo SDK 52. Do not upgrade it to v8+/v9+ (ESM-only) unless upgrading Expo Router accordingly. If Metro errors mention `query-string`, run `npm install` inside `app/` and clear cache with `npx expo start --clear`.
+
+### Docker `.env` missing
+If `docker compose up -d` complains that `.env` cannot be found, you are missing the root `.env` file (separate from `backend/.env`). From the **repo root**:
+```powershell
+Copy-Item .env.example .env
+docker compose up -d
+```
+
+### CORS errors or "Offline" API status in the app
+- Confirm the Flask API is running (`http://localhost:5000/api/health`).
+- Check `CORS_ORIGINS` in `backend/.env` includes the exact browser URL (e.g., `http://localhost:8081` or `http://localhost:19006`).
+- On local HTTP (`http://localhost`), keep `COOKIE_SECURE=false` in `backend/.env`; otherwise browsers drop `HttpOnly` auth cookies.
+- On a **physical phone**, `localhost` points to the phone itself — set `EXPO_PUBLIC_API_URL` in `app/.env` to your PC's LAN IP (e.g., `http://192.168.1.10:5000`) and restart Expo.
+
+### Running commands from the wrong folder
+- **Repo root** (`devmobile_project/`): `docker compose up -d`, `docker compose ps`, `git ...`
+- **Backend** (`devmobile_project/backend/`): `.\.venv\Scripts\Activate.ps1`, `flask db upgrade`, `python run.py`, `pytest`
+- **Frontend** (`devmobile_project/app/`): `npm install`, `npm run web`, `npm start`, `npm test`, `npm run typecheck`
+
 ## Security Notes
 - Never commit `.env` files — only `.env.example` templates are tracked.
 - All secrets (JWT keys, GitHub App keys, AI API key) live strictly on the backend.
