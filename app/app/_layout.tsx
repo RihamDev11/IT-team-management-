@@ -2,6 +2,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from '@expo-google-fonts/roboto';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   Roboto_400Regular,
   Roboto_700Bold,
@@ -25,6 +26,7 @@ export default function RootLayout() {
   }
 
   return (
+  <SafeAreaProvider>
     <AuthProvider>
       <StatusBar style="dark" />
       <Stack
@@ -34,5 +36,6 @@ export default function RootLayout() {
         }}
       />
     </AuthProvider>
-  );
+  </SafeAreaProvider>
+);
 }

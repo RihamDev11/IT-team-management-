@@ -1,16 +1,14 @@
-// app/workspaces/index.tsx
-
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 
 import { useAuth } from '@/context/AuthContext';
@@ -144,7 +142,6 @@ export default function WorkspacesScreen() {
           </Text>
         </View>
 
-        {/* Create workspace form */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Create a workspace</Text>
 
@@ -200,7 +197,6 @@ export default function WorkspacesScreen() {
           ) : null}
         </View>
 
-        {/* Workspace list */}
         <View style={styles.listHeader}>
           <View>
             <Text style={styles.sectionTitle}>Your workspaces</Text>
@@ -307,7 +303,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     padding: 24,
-    paddingTop: 40,
+    paddingTop: 24,
     paddingBottom: 60,
   },
 
