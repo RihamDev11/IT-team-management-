@@ -1,12 +1,12 @@
+
 {
   "expo": {
-    "name": "DevFlow",
-    "slug": "devflow",
+    "name": "Orbit",
+    "slug": "orbit",
     "version": "0.1.0",
     "orientation": "default",
-    "scheme": "devflow",
+    "scheme": "orbit",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
