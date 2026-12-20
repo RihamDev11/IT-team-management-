@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "Orbit",
@@ -21,7 +20,9 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      "expo-secure-store",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
