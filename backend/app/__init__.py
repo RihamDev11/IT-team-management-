@@ -1,11 +1,18 @@
+
 """Flask application factory."""
 
+from datetime import datetime, timezone
+
+import click
 from dotenv import load_dotenv
 from flask import Flask, jsonify
 from flask_cors import CORS
+from sqlalchemy import func
 
 from app.config import Config, validate_production_secrets
 from app.extensions import db, limiter, migrate
+
+from app.routes.admin import admin_bp
 from app.routes.auth import auth_bp
 from app.routes.health import health_bp
 from app.routes.projects import projects_bp
@@ -30,12 +37,10 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
     limiter.init_app(app)
 
     # Ensure models are registered on SQLAlchemy metadata before migrations run.
-    # Avoid `import app.models` here because it would shadow the local `app` variable.
     with app.app_context():
         from app import models  # noqa: F401
 
-    # Enable credentials and custom auth headers for web (HttpOnly cookies + CSRF)
-    # and native (Bearer + X-Client-Platform).
+    # Enable credentials and custom auth headers for web and native clients.
     CORS(
         app,
         resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}},
@@ -63,9 +68,66 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
             429,
         )
 
+    # Register API blueprints.
     app.register_blueprint(health_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
     app.register_blueprint(workspaces_bp)
     app.register_blueprint(projects_bp)
+
+    @app.cli.command("make-admin")
+    @click.argument("email")
+    def make_admin(email: str):
+        """Promote an existing account to system administrator."""
+
+        from app.models.refresh_token import RefreshToken
+        from app.models.user import User
+
+        normalized_email = email.strip().lower()
+
+        if not normalized_email:
+            raise click.ClickException("An email address is required.")
+
+        user = User.query.filter(
+            func.lower(User.email) == normalized_email
+        ).first()
+
+        if user is None:
+            raise click.ClickException(
+                f"No account found for '{normalized_email}'."
+            )
+
+        if user.role == "admin":
+            click.echo(
+                f"{normalized_email} is already a system administrator."
+            )
+            return
+
+        old_role = user.role
+
+        # Promote the existing account.
+        user.role = "admin"
+
+        # Revoke all active refresh tokens so old sessions cannot continue.
+        now = datetime.now(timezone.utc)
+
+        RefreshToken.query.filter_by(
+            user_id=user.id,
+            revoked=False,
+        ).update(
+            {
+                "revoked": True,
+                "revoked_at": now,
+            },
+            synchronize_session=False,
+        )
+
+        db.session.commit()
+
+        click.echo(
+            f"Successfully promoted {normalized_email} "
+            f"from {old_role} to admin."
+        )
+        click.echo("The account must sign in again.")
 
     return app

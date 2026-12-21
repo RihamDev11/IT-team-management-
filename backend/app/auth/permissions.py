@@ -1,9 +1,13 @@
+
 """Workspace and project RBAC decorators and helpers.
 
-IMPORTANT:
-All authorization decisions MUST use `WorkspaceMember.role` (and `ProjectMember`
-for developer project visibility). NEVER check `User.role` for permissions —
-`User.role` is a default/legacy account field only.
+Global User.role determines authorization:
+- admin: system administrator
+- manager: workspace and project management
+- developer: assigned project access
+
+WorkspaceMember determines workspace membership only.
+ProjectMember determines developer project visibility.
 """
 
 from functools import wraps
@@ -16,118 +20,180 @@ from app.models.project import Project, ProjectMember
 from app.models.workspace import Workspace, WorkspaceMember
 
 
-def get_workspace_membership(workspace_id: int, user_id: int) -> WorkspaceMember | None:
-    """Return the user's WorkspaceMember record for the workspace, or None."""
+def get_workspace_membership(
+    workspace_id: int,
+    user_id: int,
+) -> WorkspaceMember | None:
+    """Return the user's workspace membership, or None."""
     return WorkspaceMember.query.filter_by(
         workspace_id=workspace_id,
         user_id=user_id,
     ).first()
 
 
-def is_workspace_manager(membership: WorkspaceMember | None) -> bool:
-    """Return True if the WorkspaceMember role grants manager permissions."""
-    return membership is not None and membership.role == "manager"
+def is_admin(user) -> bool:
+    """Return True if the authenticated user is an administrator."""
+    return user is not None and user.role == "admin"
 
 
-def can_view_project(project: Project, membership: WorkspaceMember) -> bool:
-    """Return True if the workspace member may view the given project.
+def is_manager(user) -> bool:
+    """Return True if the authenticated user is a manager."""
+    return user is not None and user.role == "manager"
 
-    Managers see all projects in their workspace; developers only see projects
-    they have been explicitly assigned to via ProjectMember.
+
+def is_workspace_manager(user) -> bool:
+    """Return True if the authenticated user can manage workspaces."""
+    return is_admin(user) or is_manager(user)
+
+
+def can_view_project(
+    project: Project,
+    membership: WorkspaceMember,
+    user,
+) -> bool:
+    """Check whether a user can view a project.
+
+    Managers can view every project in a workspace.
+    Developers can only view explicitly assigned projects.
+    Admins are not automatically granted project access.
     """
-    if is_workspace_manager(membership):
+    if is_manager(user):
         return True
+
     return (
         ProjectMember.query.filter_by(
             project_id=project.id,
-            user_id=membership.user_id,
+            user_id=user.id,
         ).first()
         is not None
     )
 
 
 def require_workspace_member(fn):
-    """Require an authenticated user who belongs to `<workspace_id>`.
+    """Require authentication and workspace membership.
 
-    Populates `g.workspace` and `g.workspace_membership`.
-    Returns 404 if the workspace does not exist, 403 if the user is not a member.
+    Populates:
+        g.workspace
+        g.workspace_membership
     """
 
     @wraps(fn)
     @auth_required
     def wrapper(*args, **kwargs):
         workspace_id = kwargs.get("workspace_id")
+
         workspace = db.session.get(Workspace, workspace_id)
+
         if not workspace:
             return jsonify({"error": "Workspace not found."}), 404
 
-        membership = get_workspace_membership(workspace.id, g.current_user.id)
+        membership = get_workspace_membership(
+            workspace.id,
+            g.current_user.id,
+        )
+
         if not membership:
-            return jsonify({"error": "You do not have access to this workspace."}), 403
+            return jsonify({
+                "error": "You do not have access to this workspace."
+            }), 403
 
         g.workspace = workspace
         g.workspace_membership = membership
+
         return fn(*args, **kwargs)
 
     return wrapper
 
 
 def require_workspace_manager(fn):
-    """Require an authenticated workspace member whose WorkspaceMember.role is 'manager'.
+    """Require a global Manager or Admin account.
 
-    Populates `g.workspace` and `g.workspace_membership`.
-    Never checks User.role.
+    The user must also belong to the requested workspace.
     """
 
     @wraps(fn)
     @require_workspace_member
     def wrapper(*args, **kwargs):
-        if not is_workspace_manager(g.workspace_membership):
-            return jsonify({"error": "Manager role required for this action."}), 403
+        if not is_workspace_manager(g.current_user):
+            return jsonify({
+                "error": "Manager or Admin role required for this action."
+            }), 403
+
         return fn(*args, **kwargs)
 
     return wrapper
 
 
 def require_project_access(fn):
-    """Require workspace membership and project visibility for `<project_id>`.
+    """Require workspace membership and project visibility.
 
-    Managers may access any project in their workspace.
-    Developers must be explicitly listed in ProjectMember.
-    Populates `g.project`, `g.workspace`, and `g.workspace_membership`.
+    Managers can access every project in their workspace.
+    Developers must be explicitly assigned to the project.
+    Admins do not automatically receive project access.
+
+    Populates:
+        g.project
+        g.workspace
+        g.workspace_membership
     """
 
     @wraps(fn)
     @auth_required
     def wrapper(*args, **kwargs):
         project_id = kwargs.get("project_id")
+
         project = db.session.get(Project, project_id)
+
         if not project:
             return jsonify({"error": "Project not found."}), 404
 
-        membership = get_workspace_membership(project.workspace_id, g.current_user.id)
-        if not membership:
-            return jsonify({"error": "You do not have access to this project."}), 403
+        workspace = db.session.get(
+            Workspace,
+            project.workspace_id,
+        )
 
-        if not can_view_project(project, membership):
-            return jsonify({"error": "You do not have access to this project."}), 403
+        if not workspace:
+            return jsonify({"error": "Workspace not found."}), 404
+
+        membership = get_workspace_membership(
+            project.workspace_id,
+            g.current_user.id,
+        )
+
+        if not membership:
+            return jsonify({
+                "error": "You do not have access to this project."
+            }), 403
+
+        if not can_view_project(
+            project,
+            membership,
+            g.current_user,
+        ):
+            return jsonify({
+                "error": "You do not have access to this project."
+            }), 403
 
         g.project = project
-        g.workspace = db.session.get(Workspace, project.workspace_id)
+        g.workspace = workspace
         g.workspace_membership = membership
+
         return fn(*args, **kwargs)
 
     return wrapper
 
 
 def require_project_manager(fn):
-    """Require workspace manager role (`WorkspaceMember.role == 'manager'`) on `<project_id>`."""
+    """Require a global Manager account with workspace membership."""
 
     @wraps(fn)
     @require_project_access
     def wrapper(*args, **kwargs):
-        if not is_workspace_manager(g.workspace_membership):
-            return jsonify({"error": "Manager role required for this action."}), 403
+        if not is_manager(g.current_user):
+            return jsonify({
+                "error": "Manager role required for this action."
+            }), 403
+
         return fn(*args, **kwargs)
 
     return wrapper

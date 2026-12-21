@@ -1,15 +1,15 @@
 
 import { apiRequest } from '@/services/apiClient';
 
-// A user's role inside a particular workspace.
-export type WorkspaceRole = 'manager' | 'developer';
+// A user's global role returned in workspace information.
+export type WorkspaceRole = 'admin' | 'manager' | 'developer';
 
 // Workspace information returned by the backend.
 export interface Workspace {
   id: number;
   name: string;
   description: string;
-  created_by_id: number;
+  created_by_id: number | null;
   created_at: string | null;
   current_user_role: WorkspaceRole;
 }
@@ -59,7 +59,8 @@ export async function fetchWorkspaces(
  * POST /api/workspaces
  *
  * Creates a workspace.
- * The authenticated user automatically becomes its manager.
+ * The authenticated user must be an Admin or Manager.
+ * Creating a workspace does not change the user's global role.
  */
 export async function createWorkspace(payload: {
   name: string;
@@ -74,7 +75,7 @@ export async function createWorkspace(payload: {
 /**
  * GET /api/workspaces/:id
  *
- * Returns workspace details and the current user's workspace role.
+ * Returns workspace details and the current user's global role.
  */
 export async function fetchWorkspace(
   workspaceId: number
@@ -86,7 +87,7 @@ export async function fetchWorkspace(
  * GET /api/workspaces/:id/projects
  *
  * Managers see all workspace projects.
- * Developers see only projects assigned to them.
+ * Developers and Admins see only projects assigned to them.
  */
 export async function fetchWorkspaceProjects(
   workspaceId: number,
@@ -103,7 +104,7 @@ export async function fetchWorkspaceProjects(
 /**
  * POST /api/workspaces/:id/projects
  *
- * Creates a project. Only workspace managers can do this.
+ * Creates a project. Only Managers can do this.
  */
 export async function createProject(
   workspaceId: number,

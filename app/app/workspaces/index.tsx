@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -9,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -240,7 +241,18 @@ export default function WorkspacesScreen() {
         ) : (
           <View style={styles.workspaceList}>
             {workspaces.map((workspace) => (
-              <View key={workspace.id} style={styles.workspaceCard}>
+              <Pressable
+                key={workspace.id}
+                style={({ pressed }) => [
+                  styles.workspaceCard,
+                  pressed && styles.workspaceCardPressed,
+                ]}
+                onPress={() =>
+                  router.push(`/workspaces/${workspace.id}`)
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${workspace.name} workspace`}
+              >
                 <View style={styles.workspaceHeader}>
                   <View style={styles.workspaceIcon}>
                     <Text style={styles.workspaceIconText}>
@@ -265,7 +277,9 @@ export default function WorkspacesScreen() {
                       styles.roleBadge,
                       workspace.current_user_role === 'manager'
                         ? styles.managerBadge
-                        : styles.developerBadge,
+                        : workspace.current_user_role === 'admin'
+                          ? styles.adminBadge
+                          : styles.developerBadge,
                     ]}
                   >
                     <Text
@@ -273,18 +287,20 @@ export default function WorkspacesScreen() {
                         styles.roleText,
                         workspace.current_user_role === 'manager'
                           ? styles.managerText
-                          : styles.developerText,
+                          : workspace.current_user_role === 'admin'
+                            ? styles.adminText
+                            : styles.developerText,
                       ]}
                     >
                       {workspace.current_user_role}
                     </Text>
                   </View>
 
-                  <Text style={styles.workspaceId}>
-                    ID: {workspace.id}
+                  <Text style={styles.openWorkspaceText}>
+                    Open workspace →
                   </Text>
                 </View>
-              </View>
+              </Pressable>
             ))}
           </View>
         )}
@@ -495,6 +511,11 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
 
+  workspaceCardPressed: {
+    backgroundColor: '#F8FAFC',
+    borderColor: '#93C5FD',
+  },
+
   workspaceHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -557,6 +578,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
 
+  adminBadge: {
+    backgroundColor: '#EDE9FE',
+  },
+
   roleText: {
     fontSize: 12,
     fontWeight: '700',
@@ -569,6 +594,16 @@ const styles = StyleSheet.create({
 
   developerText: {
     color: '#475569',
+  },
+
+  adminText: {
+    color: '#6D28D9',
+  },
+
+  openWorkspaceText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#2563EB',
   },
 
   workspaceId: {

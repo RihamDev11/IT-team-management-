@@ -1,7 +1,8 @@
+
 import { apiRequest } from '@/services/apiClient';
 import { tokenStorage } from '@/services/storage/tokenStorage';
 
-export type UserRole = 'developer' | 'manager';
+export type UserRole = 'admin' | 'developer' | 'manager';
 
 export interface User {
   id: number;
@@ -69,8 +70,10 @@ export async function loginApi(payload: {
 export async function logoutApi(): Promise<void> {
   try {
     let body: { refresh_token?: string } | undefined;
+
     if (tokenStorage.platform === 'native') {
       const refreshToken = await tokenStorage.getRefreshToken();
+
       if (refreshToken) {
         body = { refresh_token: refreshToken };
       }
@@ -90,5 +93,6 @@ export async function fetchMeApi(): Promise<User> {
   const data = await apiRequest<MeResponse>('/api/auth/me', {
     method: 'GET',
   });
+
   return data.user;
 }
