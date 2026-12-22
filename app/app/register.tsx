@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -20,9 +20,9 @@ import { useAuth } from '@/context/AuthContext';
 const MIN_PASSWORD_LENGTH = 8;
 
 const FONT = {
-  regular: 'Lato_400Regular',
-  medium: 'Lato_700Bold',
-  bold: 'Lato_900Black',
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  bold: 'Inter_700Bold',
 };
 
 type FocusedField = 'name' | 'email' | 'password' | null;

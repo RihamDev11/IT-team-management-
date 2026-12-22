@@ -8,11 +8,14 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
+
 import { fetchWorkspace } from '@/services/workspacesApi';
 import {
   createProject,
@@ -26,11 +29,13 @@ export default function WorkspaceProjectsScreen() {
   }>();
 
   const { user, isLoading: authLoading } = useAuth();
+  const { colors, isDark } = useTheme();
+  const { width } = useWindowDimensions();
 
   const [workspaceName, setWorkspaceName] = useState('');
   const [workspaceRole, setWorkspaceRole] = useState('');
-
   const [projects, setProjects] = useState<Project[]>([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
 
@@ -41,10 +46,15 @@ export default function WorkspaceProjectsScreen() {
   const [success, setSuccess] = useState('');
 
   const numericWorkspaceId = Number(workspaceId);
+
   const isValidWorkspaceId =
-    Number.isInteger(numericWorkspaceId) && numericWorkspaceId > 0;
+    Number.isInteger(numericWorkspaceId) &&
+    numericWorkspaceId > 0;
 
   const canCreateProjects = user?.role === 'manager';
+  const isWide = width >= 1000;
+
+  const styles = createStyles(colors, isDark, isWide);
 
   const loadWorkspaceData = useCallback(async () => {
     if (!isValidWorkspaceId) {
@@ -90,7 +100,9 @@ export default function WorkspaceProjectsScreen() {
     setSuccess('');
 
     if (trimmedName.length < 2 || trimmedName.length > 120) {
-      setError('Project name must contain between 2 and 120 characters.');
+      setError(
+        'Project name must contain between 2 and 120 characters.'
+      );
       return;
     }
 
@@ -126,8 +138,13 @@ export default function WorkspaceProjectsScreen() {
   if (authLoading) {
     return (
       <SafeAreaView style={styles.centered}>
-        <ActivityIndicator size="large" color="#2563EB" />
-        <Text style={styles.loadingText}>Checking your account...</Text>
+        <ActivityIndicator
+          size="large"
+          color={colors.primary}
+        />
+        <Text style={styles.loadingText}>
+          Checking your account...
+        </Text>
       </SafeAreaView>
     );
   }
@@ -135,14 +152,17 @@ export default function WorkspaceProjectsScreen() {
   if (!user) {
     return (
       <SafeAreaView style={styles.centered}>
-        <Text style={styles.title}>Sign in required</Text>
+        <Text style={styles.pageTitle}>Sign in required</Text>
+
         <Text style={styles.subtitle}>
           You need to sign in to view this workspace.
         </Text>
 
         <Link href="/login" asChild>
           <Pressable style={styles.primaryButton}>
-            <Text style={styles.primaryButtonText}>Sign in</Text>
+            <Text style={styles.primaryButtonText}>
+              Sign in
+            </Text>
           </Pressable>
         </Link>
       </SafeAreaView>
@@ -154,126 +174,282 @@ export default function WorkspaceProjectsScreen() {
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()}>
-            <Text style={styles.backLink}>← Back to workspaces</Text>
-          </Pressable>
-
-          <Text style={styles.title}>
-            {workspaceName || 'Workspace'}
+        {/* Navigation */}
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <Text style={styles.backButtonText}>
+            ← Back to workspaces
           </Text>
+        </Pressable>
 
-          <Text style={styles.subtitle}>
-            Manage the projects belonging to this workspace.
-          </Text>
+        {/* Workspace hero */}
+        <View style={styles.hero}>
+          <View style={styles.heroContent}>
+            <View style={styles.heroEyebrow}>
+              <View style={styles.heroDot} />
+              <Text style={styles.heroEyebrowText}>
+                WORKSPACE OVERVIEW
+              </Text>
+            </View>
+
+            <Text style={styles.heroTitle} numberOfLines={2}>
+              {workspaceName || 'Your workspace'}
+            </Text>
+
+            <Text style={styles.heroDescription}>
+              Your team's shared space for projects,
+              collaboration and progress.
+            </Text>
+
+            <View style={styles.heroMeta}>
+              <View style={styles.heroMetaPill}>
+                <Text style={styles.heroMetaText}>
+                  {workspaceRole || 'Member'}
+                </Text>
+              </View>
+
+              <View style={styles.heroMetaPill}>
+                <Text style={styles.heroMetaText}>
+                  Workspace #{numericWorkspaceId}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.heroArtwork}>
+            <View style={styles.heroOrbOuter}>
+              <View style={styles.heroOrbInner}>
+                <Text style={styles.heroOrbLetter}>
+                  {workspaceName
+                    ? workspaceName.charAt(0).toUpperCase()
+                    : 'O'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.heroSmallOrb} />
+            <View style={styles.heroSmallOrbSecond} />
+          </View>
         </View>
 
+        {/* Workspace summary */}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <View style={styles.statIconPurple}>
+              <Text style={styles.statIconText}>▦</Text>
+            </View>
+
+            <View style={styles.statInfo}>
+              <Text style={styles.statNumber}>
+                {projects.length}
+              </Text>
+              <Text style={styles.statLabel}>
+                Total projects
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.statCard}>
+            <View style={styles.statIconGreen}>
+              <Text style={styles.statIconText}>◈</Text>
+            </View>
+
+            <View style={styles.statInfo}>
+              <Text style={styles.statNumber}>
+                {workspaceRole ? 1 : 0}
+              </Text>
+              <Text style={styles.statLabel}>
+                Your workspace membership
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Create project */}
         {canCreateProjects && (
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Create a project</Text>
+          <View style={styles.createCard}>
+            <View style={styles.createHeader}>
+              <View style={styles.createIcon}>
+                <Text style={styles.createIconText}>＋</Text>
+              </View>
 
-            <Text style={styles.label}>Project name</Text>
-
-            <TextInput
-              style={styles.input}
-              placeholder="e.g. Mobile Application"
-              placeholderTextColor="#94A3B8"
-              value={name}
-              onChangeText={setName}
-              maxLength={120}
-              editable={!isCreating}
-            />
-
-            <Text style={styles.label}>Description (optional)</Text>
-
-            <TextInput
-              style={[styles.input, styles.descriptionInput]}
-              placeholder="Describe what this project is about..."
-              placeholderTextColor="#94A3B8"
-              value={description}
-              onChangeText={setDescription}
-              maxLength={1000}
-              multiline
-              textAlignVertical="top"
-              editable={!isCreating}
-            />
-
-            <Pressable
-              style={[
-                styles.primaryButton,
-                isCreating && styles.disabledButton,
-              ]}
-              onPress={handleCreateProject}
-              disabled={isCreating}
-            >
-              {isCreating ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.primaryButtonText}>
-                  + Create project
+              <View style={styles.createHeading}>
+                <Text style={styles.sectionTitle}>
+                  Create a project
                 </Text>
-              )}
-            </Pressable>
+                <Text style={styles.sectionSubtitle}>
+                  Start something new with your team.
+                </Text>
+              </View>
+
+              <View style={styles.newBadge}>
+                <Text style={styles.newBadgeText}>NEW</Text>
+              </View>
+            </View>
+
+            <View style={styles.formFields}>
+              <View style={styles.field}>
+                <Text style={styles.label}>
+                  Project name
+                </Text>
+
+                <TextInput
+                  style={styles.input}
+                  placeholder="e.g. Mobile Application"
+                  placeholderTextColor={colors.muted}
+                  value={name}
+                  onChangeText={setName}
+                  maxLength={120}
+                  editable={!isCreating}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>
+                  Description
+                  <Text style={styles.optionalText}>
+                    {' '}(optional)
+                  </Text>
+                </Text>
+
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.descriptionInput,
+                  ]}
+                  placeholder="Describe what this project is about..."
+                  placeholderTextColor={colors.muted}
+                  value={description}
+                  onChangeText={setDescription}
+                  maxLength={1000}
+                  multiline
+                  textAlignVertical="top"
+                  editable={!isCreating}
+                />
+              </View>
+            </View>
+
+            <View style={styles.createFooter}>
+              <Text style={styles.formHint}>
+                Keep your team's work moving forward.
+              </Text>
+
+              <Pressable
+                style={[
+                  styles.primaryButton,
+                  isCreating && styles.disabledButton,
+                ]}
+                onPress={handleCreateProject}
+                disabled={isCreating}
+              >
+                {isCreating ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.primaryButtonText}>
+                    + Create project
+                  </Text>
+                )}
+              </Pressable>
+            </View>
 
             {success ? (
-              <Text style={styles.successText}>{success}</Text>
+              <View style={styles.successMessage}>
+                <Text style={styles.messageText}>
+                  {success}
+                </Text>
+              </View>
             ) : null}
           </View>
         )}
 
+        {/* Project section header */}
         <View style={styles.listHeader}>
           <View>
-            <Text style={styles.sectionTitle}>Projects</Text>
+            <Text style={styles.sectionTitle}>
+              Projects
+            </Text>
 
-            <Text style={styles.listSubtitle}>
-              {projects.length}{' '}
-              {projects.length === 1 ? 'project' : 'projects'}
-              {workspaceRole ? ` · ${workspaceRole}` : ''}
+            <Text style={styles.sectionSubtitle}>
+              All projects belonging to this workspace.
             </Text>
           </View>
 
           <Pressable
             onPress={loadWorkspaceData}
             disabled={isLoading}
+            style={styles.refreshButton}
           >
-            <Text style={styles.refreshText}>Refresh</Text>
+            <Text style={styles.refreshText}>
+              ↻ Refresh
+            </Text>
           </Pressable>
         </View>
 
+        {/* Error */}
         {error ? (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>{error}</Text>
+            <View style={styles.errorIcon}>
+              <Text style={styles.errorIconText}>!</Text>
+            </View>
+
+            <View style={styles.errorContent}>
+              <Text style={styles.errorTitle}>
+                Something went wrong
+              </Text>
+
+              <Text style={styles.errorText}>
+                {error}
+              </Text>
+            </View>
 
             <Pressable
               style={styles.retryButton}
               onPress={loadWorkspaceData}
             >
-              <Text style={styles.retryButtonText}>Try again</Text>
+              <Text style={styles.retryButtonText}>
+                Retry
+              </Text>
             </Pressable>
           </View>
         ) : null}
 
+        {/* Loading */}
         {isLoading ? (
-          <View style={styles.emptyContainer}>
-            <ActivityIndicator size="large" color="#2563EB" />
-            <Text style={styles.loadingText}>
-              Loading projects...
+          <View style={styles.stateCard}>
+            <ActivityIndicator
+              size="large"
+              color={colors.primary}
+            />
+
+            <Text style={styles.stateText}>
+              Loading workspace projects...
             </Text>
           </View>
-        ) : projects.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>No projects yet</Text>
+        ) : !error && projects.length === 0 ? (
+          /* Empty state */
+          <View style={styles.stateCard}>
+            <View style={styles.emptyIcon}>
+              <Text style={styles.emptyIconText}>▦</Text>
+            </View>
 
-            <Text style={styles.emptyText}>
+            <Text style={styles.emptyTitle}>
+              No projects yet
+            </Text>
+
+            <Text style={styles.stateText}>
               {canCreateProjects
-                ? 'Create your first project using the form above.'
+                ? "Create your first project using the form above and start organizing your team's work."
                 : 'You have not been assigned to any projects in this workspace yet.'}
             </Text>
           </View>
-        ) : (
-          <View style={styles.projectList}>
-            {projects.map((project) => (
+        ) : !isLoading && projects.length > 0 ? (
+          /* Project cards */
+          <View style={styles.projectGrid}>
+            {projects.map((project, index) => (
               <Pressable
                 key={project.id}
                 style={({ pressed }) => [
@@ -286,323 +462,684 @@ export default function WorkspaceProjectsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Open project ${project.name}`}
               >
-                <View style={styles.projectHeader}>
-                  <View style={styles.projectIcon}>
+                <View style={styles.projectCardTop}>
+                  <View
+                    style={[
+                      styles.projectIcon,
+                      index % 3 === 1 &&
+                        styles.projectIconGreen,
+                      index % 3 === 2 &&
+                        styles.projectIconOrange,
+                    ]}
+                  >
                     <Text style={styles.projectIconText}>
                       {project.name.charAt(0).toUpperCase()}
                     </Text>
                   </View>
 
-                  <View style={styles.projectInfo}>
-                    <Text style={styles.projectName}>
-                      {project.name}
-                    </Text>
-
-                    <Text style={styles.projectDescription}>
-                      {project.description || 'No description provided.'}
+                  <View style={styles.projectArrow}>
+                    <Text style={styles.projectArrowText}>
+                      ↗
                     </Text>
                   </View>
-
-                  <Text style={styles.projectArrow}>→</Text>
                 </View>
+
+                <Text
+                  style={styles.projectName}
+                  numberOfLines={2}
+                >
+                  {project.name}
+                </Text>
+
+                <Text
+                  style={styles.projectDescription}
+                  numberOfLines={3}
+                >
+                  {project.description?.trim() ||
+                    'No description provided.'}
+                </Text>
 
                 <View style={styles.projectFooter}>
                   <Text style={styles.projectId}>
-                    Project #{project.id}
+                    PROJECT #{project.id}
                   </Text>
 
                   <Text style={styles.openProjectText}>
-                    Open project
+                    Open project →
                   </Text>
                 </View>
               </Pressable>
             ))}
           </View>
-        )}
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
+function createStyles(
+  colors: ReturnType<typeof useTheme>['colors'],
+  isDark: boolean,
+  isWide: boolean
+) {
+  return StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  container: {
-    flexGrow: 1,
-    alignItems: 'center',
-    padding: 24,
-    paddingTop: 24,
-    paddingBottom: 60,
-  },
+    container: {
+      width: '100%',
+      maxWidth: 1200,
+      alignSelf: 'center',
+      padding: 26,
+      paddingBottom: 60,
+      gap: 25,
+    },
 
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    padding: 24,
-  },
+    centered: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: colors.background,
+      padding: 24,
+    },
 
-  header: {
-    width: '100%',
-    maxWidth: 850,
-    marginBottom: 28,
-  },
+    backButton: {
+      alignSelf: 'flex-start',
+      paddingVertical: 7,
+      paddingHorizontal: 2,
+    },
 
-  backLink: {
-    color: '#2563EB',
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 24,
-  },
+    backButtonText: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: '800',
+    },
 
-  title: {
-    fontSize: 30,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
+    hero: {
+      minHeight: 245,
+      backgroundColor: isDark ? '#302853' : '#6955E8',
+      borderRadius: 22,
+      padding: 30,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      overflow: 'hidden',
+    },
 
-  subtitle: {
-    marginTop: 8,
-    fontSize: 15,
-    lineHeight: 22,
-    color: '#64748B',
-  },
+    heroContent: {
+      flex: 1,
+      zIndex: 2,
+    },
 
-  card: {
-    width: '100%',
-    maxWidth: 850,
-    padding: 24,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 32,
-  },
+    heroEyebrow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      marginBottom: 17,
+    },
 
-  sectionTitle: {
-    fontSize: 19,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
+    heroDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: '#A99CFF',
+    },
 
-  label: {
-    marginTop: 20,
-    marginBottom: 8,
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#334155',
-  },
+    heroEyebrowText: {
+      color: '#D9D2FF',
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 1.5,
+    },
 
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 9,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: '#0F172A',
-    backgroundColor: '#FFFFFF',
-  },
+    heroTitle: {
+      color: '#FFFFFF',
+      fontSize: 30,
+      lineHeight: 38,
+      fontWeight: '900',
+      maxWidth: 520,
+    },
 
-  descriptionInput: {
-    minHeight: 90,
-  },
+    heroDescription: {
+      color: '#E3DEFF',
+      fontSize: 14,
+      lineHeight: 22,
+      marginTop: 10,
+      maxWidth: 450,
+    },
 
-  primaryButton: {
-    marginTop: 22,
-    backgroundColor: '#2563EB',
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+    heroMeta: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 9,
+      marginTop: 20,
+    },
 
-  disabledButton: {
-    opacity: 0.6,
-  },
+    heroMetaPill: {
+      backgroundColor: 'rgba(255,255,255,0.15)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.2)',
+      borderRadius: 20,
+      paddingVertical: 7,
+      paddingHorizontal: 12,
+    },
 
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
+    heroMetaText: {
+      color: '#FFFFFF',
+      fontSize: 11,
+      fontWeight: '700',
+      textTransform: 'capitalize',
+    },
 
-  successText: {
-    marginTop: 14,
-    color: '#15803D',
-    fontSize: 14,
-  },
+    heroArtwork: {
+      width: 210,
+      height: 185,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: 12,
+    },
 
-  listHeader: {
-    width: '100%',
-    maxWidth: 850,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
+    heroOrbOuter: {
+      width: 165,
+      height: 165,
+      borderRadius: 85,
+      backgroundColor: 'rgba(255,255,255,0.11)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.2)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
 
-  listSubtitle: {
-    marginTop: 5,
-    fontSize: 13,
-    color: '#64748B',
-  },
+    heroOrbInner: {
+      width: 112,
+      height: 112,
+      borderRadius: 60,
+      backgroundColor: 'rgba(255,255,255,0.19)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.3)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
 
-  refreshText: {
-    color: '#2563EB',
-    fontWeight: '600',
-    fontSize: 14,
-  },
+    heroOrbLetter: {
+      color: '#FFFFFF',
+      fontSize: 67,
+      fontWeight: '900',
+    },
 
-  loadingText: {
-    marginTop: 12,
-    color: '#64748B',
-    fontSize: 14,
-  },
+    heroSmallOrb: {
+      width: 35,
+      height: 35,
+      borderRadius: 18,
+      backgroundColor: '#A99CFF',
+      position: 'absolute',
+      right: 5,
+      top: 8,
+    },
 
-  emptyContainer: {
-    width: '100%',
-    maxWidth: 850,
-    minHeight: 150,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
+    heroSmallOrbSecond: {
+      width: 17,
+      height: 17,
+      borderRadius: 9,
+      backgroundColor: '#D9D2FF',
+      position: 'absolute',
+      left: 10,
+      bottom: 18,
+    },
 
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#334155',
-  },
+    statsRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 14,
+    },
 
-  emptyText: {
-    marginTop: 8,
-    color: '#64748B',
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 21,
-  },
+    statCard: {
+      flex: 1,
+      minWidth: 190,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+      padding: 18,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+    },
 
-  errorContainer: {
-    width: '100%',
-    maxWidth: 850,
-    padding: 18,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    borderRadius: 12,
-    marginBottom: 16,
-  },
+    statIconPurple: {
+      width: 47,
+      height: 47,
+      borderRadius: 14,
+      backgroundColor: colors.primaryLight,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
 
-  errorText: {
-    color: '#DC2626',
-    fontSize: 14,
-    lineHeight: 20,
-  },
+    statIconGreen: {
+      width: 47,
+      height: 47,
+      borderRadius: 14,
+      backgroundColor: colors.successLight,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
 
-  retryButton: {
-    alignSelf: 'flex-start',
-    marginTop: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    backgroundColor: '#2563EB',
-    borderRadius: 8,
-  },
+    statIconText: {
+      fontSize: 22,
+      color: colors.primary,
+      fontWeight: '800',
+    },
 
-  retryButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
+    statInfo: {
+      flex: 1,
+    },
 
-  projectList: {
-    width: '100%',
-    maxWidth: 850,
-    gap: 14,
-  },
+    statNumber: {
+      color: colors.text,
+      fontSize: 25,
+      fontWeight: '900',
+    },
 
-  projectCard: {
-    backgroundColor: '#FFFFFF',
-    padding: 20,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
+    statLabel: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      marginTop: 4,
+    },
 
-  projectCardPressed: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#93C5FD',
-  },
+    createCard: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 19,
+      padding: 24,
+    },
 
-  projectHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
+    createHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 13,
+      marginBottom: 23,
+    },
 
-  projectIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: '#EDE9FE',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+    createIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 15,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  projectIconText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#6D28D9',
-  },
+    createIconText: {
+      color: colors.primary,
+      fontSize: 27,
+      fontWeight: '700',
+    },
 
-  projectInfo: {
-    flex: 1,
-  },
+    createHeading: {
+      flex: 1,
+    },
 
-  projectName: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
+    sectionTitle: {
+      color: colors.text,
+      fontSize: 19,
+      fontWeight: '900',
+    },
 
-  projectDescription: {
-    marginTop: 5,
-    fontSize: 13,
-    lineHeight: 19,
-    color: '#64748B',
-  },
+    sectionSubtitle: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      marginTop: 5,
+    },
 
-  projectArrow: {
-    fontSize: 22,
-    color: '#94A3B8',
-  },
+    newBadge: {
+      backgroundColor: colors.primaryLight,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: 20,
+    },
 
-  projectFooter: {
-    marginTop: 18,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    newBadgeText: {
+      color: colors.primary,
+      fontSize: 10,
+      fontWeight: '900',
+      letterSpacing: 1,
+    },
 
-  projectId: {
-    fontSize: 12,
-    color: '#94A3B8',
-  },
+    formFields: {
+      flexDirection: isWide ? 'row' : 'column',
+      gap: 18,
+    },
 
-  openProjectText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#2563EB',
-  },
-});
+    field: {
+      flex: 1,
+      gap: 9,
+    },
+
+    label: {
+      color: colors.text,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+
+    optionalText: {
+      color: colors.muted,
+      fontWeight: '400',
+    },
+
+    input: {
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 11,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 14,
+      color: colors.text,
+      backgroundColor: colors.surfaceSecondary,
+    },
+
+    descriptionInput: {
+      minHeight: 90,
+    },
+
+    createFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: 14,
+      marginTop: 20,
+    },
+
+    formHint: {
+      color: colors.muted,
+      fontSize: 12,
+    },
+
+    primaryButton: {
+      backgroundColor: colors.primary,
+      borderRadius: 11,
+      paddingVertical: 13,
+      paddingHorizontal: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 5,
+    },
+
+    disabledButton: {
+      opacity: 0.6,
+    },
+
+    primaryButtonText: {
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '800',
+    },
+
+    successMessage: {
+      marginTop: 16,
+      backgroundColor: colors.successLight,
+      borderRadius: 10,
+      padding: 12,
+    },
+
+    messageText: {
+      color: colors.text,
+      fontSize: 13,
+      lineHeight: 19,
+    },
+
+    listHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: 12,
+    },
+
+    refreshButton: {
+      paddingVertical: 9,
+      paddingHorizontal: 14,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 10,
+    },
+
+    refreshText: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: '800',
+    },
+
+    errorContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: colors.dangerLight,
+      borderRadius: 13,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 15,
+      flexWrap: 'wrap',
+    },
+
+    errorIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: 11,
+      backgroundColor: colors.surface,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+
+    errorIconText: {
+      color: colors.danger,
+      fontSize: 18,
+      fontWeight: '900',
+    },
+
+    errorContent: {
+      flex: 1,
+      minWidth: 150,
+      gap: 4,
+    },
+
+    errorTitle: {
+      color: colors.danger,
+      fontSize: 13,
+      fontWeight: '800',
+    },
+
+    errorText: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+
+    retryButton: {
+      paddingVertical: 8,
+      paddingHorizontal: 13,
+      borderRadius: 9,
+      backgroundColor: colors.danger,
+    },
+
+    retryButtonText: {
+      color: '#FFFFFF',
+      fontSize: 12,
+      fontWeight: '800',
+    },
+
+    projectGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 15,
+    },
+
+    projectCard: {
+      width: isWide ? '48.8%' : '100%',
+      minHeight: 210,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 17,
+      padding: 19,
+      justifyContent: 'space-between',
+    },
+
+    projectCardPressed: {
+      backgroundColor: colors.surfaceSecondary,
+      borderColor: colors.primary,
+      opacity: 0.9,
+    },
+
+    projectCardTop: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+
+    projectIcon: {
+      width: 47,
+      height: 47,
+      borderRadius: 14,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    projectIconGreen: {
+      backgroundColor: colors.successLight,
+    },
+
+    projectIconOrange: {
+      backgroundColor: colors.warningLight,
+    },
+
+    projectIconText: {
+      color: colors.primary,
+      fontSize: 20,
+      fontWeight: '900',
+    },
+
+    projectArrow: {
+      width: 33,
+      height: 33,
+      borderRadius: 11,
+      backgroundColor: colors.surfaceSecondary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    projectArrowText: {
+      color: colors.primary,
+      fontSize: 19,
+      fontWeight: '800',
+    },
+
+    projectName: {
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '800',
+      lineHeight: 24,
+    },
+
+    projectDescription: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      lineHeight: 20,
+      marginTop: 8,
+      minHeight: 40,
+    },
+
+    projectFooter: {
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      marginTop: 17,
+      paddingTop: 13,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: 8,
+    },
+
+    projectId: {
+      color: colors.muted,
+      fontSize: 10,
+      fontWeight: '800',
+      letterSpacing: 0.5,
+    },
+
+    openProjectText: {
+      color: colors.primary,
+      fontSize: 12,
+      fontWeight: '800',
+    },
+
+    stateCard: {
+      minHeight: 220,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 18,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 28,
+      gap: 12,
+    },
+
+    emptyIcon: {
+      width: 58,
+      height: 58,
+      borderRadius: 18,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    emptyIconText: {
+      color: colors.primary,
+      fontSize: 27,
+      fontWeight: '800',
+    },
+
+    emptyTitle: {
+      color: colors.text,
+      fontSize: 18,
+      fontWeight: '800',
+      textAlign: 'center',
+    },
+
+    stateText: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      lineHeight: 20,
+      textAlign: 'center',
+    },
+
+    loadingText: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      marginTop: 8,
+    },
+
+    pageTitle: {
+      color: colors.text,
+      fontSize: 27,
+      fontWeight: '900',
+    },
+
+    subtitle: {
+      color: colors.textSecondary,
+      fontSize: 14,
+      lineHeight: 21,
+      marginTop: 8,
+      marginBottom: 18,
+      textAlign: 'center',
+    },
+  });
+}

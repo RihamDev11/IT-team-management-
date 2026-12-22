@@ -1,4 +1,4 @@
-
+﻿
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -26,9 +26,9 @@ import type { User } from '@/services/authApi';
 const PAGE_SIZE = 20;
 
 const FONT = {
-  regular: 'Lato_400Regular',
-  medium: 'Lato_700Bold',
-  bold: 'Lato_900Black',
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  bold: 'Inter_700Bold',
 };
 
 export default function AdminDashboard() {
@@ -338,7 +338,7 @@ export default function AdminDashboard() {
             }
           >
             <Text style={styles.headerButtonText}>
-              {isDark ? '☀' : '☾'}
+              {isDark ? 'â˜€' : 'â˜¾'}
             </Text>
           </Pressable>
 
@@ -438,7 +438,7 @@ export default function AdminDashboard() {
 
         <View style={styles.usersPanel}>
           <View style={styles.searchContainer}>
-            <Text style={styles.searchIcon}>⌕</Text>
+            <Text style={styles.searchIcon}>âŒ•</Text>
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -514,7 +514,7 @@ export default function AdminDashboard() {
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>
-            Orbit · System Administration
+            Orbit Â· System Administration
           </Text>
           <Text style={styles.footerText}>
             Signed in as {user.email}

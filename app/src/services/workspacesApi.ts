@@ -1,30 +1,43 @@
 
 import { apiRequest } from '@/services/apiClient';
 
-// A user's global role returned in workspace information.
+// A user's global role.
 export type WorkspaceRole = 'admin' | 'manager' | 'developer';
 
-// Workspace information returned by the backend.
 export interface Workspace {
   id: number;
   name: string;
-  description: string;
+  description: string | null;
   created_by_id: number | null;
   created_at: string | null;
   current_user_role: WorkspaceRole;
 }
 
-// Project information returned by the backend.
+export interface WorkspaceMember {
+  id: number;
+  workspace_id: number;
+  user_id: number;
+  role: 'manager' | 'developer';
+  created_at: string | null;
+  user: {
+    id: number;
+    email: string;
+    full_name: string;
+    role: WorkspaceRole;
+    is_active: boolean;
+    created_at: string | null;
+  } | null;
+}
+
 export interface Project {
   id: number;
   workspace_id: number;
   name: string;
-  description: string;
-  created_by_id: number;
+  description: string | null;
+  created_by_id: number | null;
   created_at: string | null;
 }
 
-// Generic pagination response used by the backend.
 export interface PaginatedResponse<T> {
   items: T[];
   page: number;
@@ -33,17 +46,12 @@ export interface PaginatedResponse<T> {
   pages: number;
 }
 
-// Parameters for paginated requests.
 export interface PaginationParams {
   page?: number;
   per_page?: number;
 }
 
-/**
- * GET /api/workspaces
- *
- * Returns the workspaces belonging to the authenticated user.
- */
+// GET /api/workspaces
 export async function fetchWorkspaces(
   params: PaginationParams = {}
 ): Promise<PaginatedResponse<Workspace>> {
@@ -55,40 +63,34 @@ export async function fetchWorkspaces(
   );
 }
 
-/**
- * POST /api/workspaces
- *
- * Creates a workspace.
- * The authenticated user must be an Admin or Manager.
- * Creating a workspace does not change the user's global role.
- */
+// POST /api/workspaces
 export async function createWorkspace(payload: {
   name: string;
   description?: string;
 }): Promise<Workspace> {
-  return apiRequest<Workspace>('/api/workspaces', {
-    method: 'POST',
-    body: payload,
-  });
+  const response = await apiRequest<{ workspace: Workspace }>(
+    '/api/workspaces',
+    {
+      method: 'POST',
+      body: payload,
+    }
+  );
+
+  return response.workspace;
 }
 
-/**
- * GET /api/workspaces/:id
- *
- * Returns workspace details and the current user's global role.
- */
+// GET /api/workspaces/:id
 export async function fetchWorkspace(
   workspaceId: number
 ): Promise<Workspace> {
-  return apiRequest<Workspace>(`/api/workspaces/${workspaceId}`);
+  const response = await apiRequest<{ workspace: Workspace }>(
+    `/api/workspaces/${workspaceId}`
+  );
+
+  return response.workspace;
 }
 
-/**
- * GET /api/workspaces/:id/projects
- *
- * Managers see all workspace projects.
- * Developers and Admins see only projects assigned to them.
- */
+// GET /api/workspaces/:id/projects
 export async function fetchWorkspaceProjects(
   workspaceId: number,
   params: PaginationParams = {}
@@ -101,11 +103,7 @@ export async function fetchWorkspaceProjects(
   );
 }
 
-/**
- * POST /api/workspaces/:id/projects
- *
- * Creates a project. Only Managers can do this.
- */
+// POST /api/workspaces/:id/projects
 export async function createProject(
   workspaceId: number,
   payload: {
@@ -113,22 +111,58 @@ export async function createProject(
     description?: string;
   }
 ): Promise<Project> {
-  return apiRequest<Project>(
+  const response = await apiRequest<{ project: Project }>(
     `/api/workspaces/${workspaceId}/projects`,
     {
       method: 'POST',
       body: payload,
     }
   );
+
+  return response.project;
 }
 
-/**
- * GET /api/projects/:id
- *
- * Returns project details.
- */
-export async function fetchProject(
-  projectId: number
-): Promise<Project> {
-  return apiRequest<Project>(`/api/projects/${projectId}`);
+// GET /api/workspaces/:id/members
+export async function fetchWorkspaceMembers(
+  workspaceId: number,
+  params: PaginationParams = {}
+): Promise<PaginatedResponse<WorkspaceMember>> {
+  const page = params.page ?? 1;
+  const perPage = params.per_page ?? 100;
+
+  return apiRequest<PaginatedResponse<WorkspaceMember>>(
+    `/api/workspaces/${workspaceId}/members?page=${page}&per_page=${perPage}`
+  );
+}
+
+// POST /api/workspaces/:id/members
+// Adds an existing user using their email address.
+export async function addWorkspaceMember(
+  workspaceId: number,
+  email: string
+): Promise<WorkspaceMember> {
+  const response = await apiRequest<{ member: WorkspaceMember }>(
+    `/api/workspaces/${workspaceId}/members`,
+    {
+      method: 'POST',
+      body: {
+        email,
+      },
+    }
+  );
+
+  return response.member;
+}
+
+// DELETE /api/workspaces/:id/members/:userId
+export async function removeWorkspaceMember(
+  workspaceId: number,
+  userId: number
+): Promise<void> {
+  await apiRequest<{ message: string }>(
+    `/api/workspaces/${workspaceId}/members/${userId}`,
+    {
+      method: 'DELETE',
+    }
+  );
 }

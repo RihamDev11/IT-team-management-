@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,9 +18,9 @@ import { Link, useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 
 const FONT = {
-  regular: 'Lato_400Regular',
-  medium: 'Lato_700Bold',
-  bold: 'Lato_900Black',
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  bold: 'Inter_700Bold',
 };
 
 type FocusedField = 'email' | 'password' | null;

@@ -5,22 +5,56 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
+  Text as RNText,
   TextInput,
   View,
+  useWindowDimensions,
+  type TextProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, router } from 'expo-router';
 
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
+
 import {
   createWorkspace,
   fetchWorkspaces,
   type Workspace,
 } from '@/services/workspacesApi';
 
+const FONT = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  bold: 'Inter_700Bold',
+};
+
+function Text({ style, ...props }: TextProps) {
+  const flattenedStyle = StyleSheet.flatten(style);
+  const weight = flattenedStyle?.fontWeight;
+
+  const fontFamily =
+    weight === 'bold' ||
+    weight === '700' ||
+    weight === '800' ||
+    weight === '900'
+      ? FONT.bold
+      : weight === '500' || weight === '600'
+        ? FONT.medium
+        : FONT.regular;
+
+  return (
+    <RNText
+      {...props}
+      style={[{ fontFamily }, style]}
+    />
+  );
+}
+
 export default function WorkspacesScreen() {
   const { user, isLoading: authLoading } = useAuth();
+  const { colors, isDark } = useTheme();
+  const { width } = useWindowDimensions();
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,6 +65,9 @@ export default function WorkspacesScreen() {
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  const isWide = width >= 1000;
+  const styles = createStyles(colors, isDark, isWide);
 
   const loadWorkspaces = useCallback(async () => {
     setIsLoading(true);
@@ -64,7 +101,9 @@ export default function WorkspacesScreen() {
     setSuccess('');
 
     if (trimmedName.length < 2 || trimmedName.length > 120) {
-      setError('Workspace name must contain between 2 and 120 characters.');
+      setError(
+        'Workspace name must contain between 2 and 120 characters.'
+      );
       return;
     }
 
@@ -97,11 +136,21 @@ export default function WorkspacesScreen() {
     }
   };
 
+  const managerCount = workspaces.filter(
+    (workspace) => workspace.current_user_role === 'manager'
+  ).length;
+
+  const developerCount = workspaces.filter(
+    (workspace) => workspace.current_user_role === 'developer'
+  ).length;
+
   if (authLoading) {
     return (
       <SafeAreaView style={styles.centered}>
-        <ActivityIndicator size="large" color="#2563EB" />
-        <Text style={styles.loadingText}>Checking your account...</Text>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.loadingText}>
+          Preparing your workspaces...
+        </Text>
       </SafeAreaView>
     );
   }
@@ -109,9 +158,9 @@ export default function WorkspacesScreen() {
   if (!user) {
     return (
       <SafeAreaView style={styles.centered}>
-        <Text style={styles.title}>Sign in required</Text>
+        <Text style={styles.pageTitle}>Sign in required</Text>
         <Text style={styles.subtitle}>
-          You need to sign in to view your workspaces.
+          Sign in to access your workspaces.
         </Text>
 
         <Link href="/login" asChild>
@@ -128,113 +177,257 @@ export default function WorkspacesScreen() {
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Link href="/" asChild>
-            <Pressable>
-              <Text style={styles.backLink}>← Back to home</Text>
+        <View style={styles.hero}>
+          <View style={styles.heroContent}>
+            <View style={styles.heroEyebrow}>
+              <View style={styles.heroDot} />
+              <Text style={styles.heroEyebrowText}>
+                YOUR WORKSPACE HUB
+              </Text>
+            </View>
+
+            <Text style={styles.heroTitle}>
+              Everything starts{'\n'}with a workspace.
+            </Text>
+
+            <Text style={styles.heroDescription}>
+              Bring your team, projects and ideas together in
+              one organized place.
+            </Text>
+
+            <Pressable
+              style={styles.heroButton}
+              onPress={() => {
+                setSuccess('');
+                setError('');
+              }}
+            >
+              <Text style={styles.heroButtonText}>
+                Manage your workspace
+              </Text>
+              <Text style={styles.heroButtonArrow}>→</Text>
             </Pressable>
-          </Link>
+          </View>
 
-          <Text style={styles.title}>My Workspaces</Text>
-
-          <Text style={styles.subtitle}>
-            Organize your teams and manage your projects.
-          </Text>
+          <View style={styles.heroDecoration}>
+            <View style={styles.heroOrbOuter}>
+              <View style={styles.heroOrbInner}>
+                <Text style={styles.heroOrbLetter}>O</Text>
+              </View>
+            </View>
+            <View style={styles.heroSmallOrb} />
+          </View>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Create a workspace</Text>
-
-          <Text style={styles.label}>Workspace name</Text>
-
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. University Project"
-            placeholderTextColor="#94A3B8"
-            value={name}
-            onChangeText={setName}
-            maxLength={120}
-            editable={!isCreating}
-          />
-
-          <Text style={styles.label}>Description (optional)</Text>
-
-          <TextInput
-            style={[styles.input, styles.descriptionInput]}
-            placeholder="What is this workspace for?"
-            placeholderTextColor="#94A3B8"
-            value={description}
-            onChangeText={setDescription}
-            maxLength={500}
-            multiline
-            textAlignVertical="top"
-            editable={!isCreating}
-          />
+        <View style={styles.pageHeading}>
+          <View>
+            <Text style={styles.pageTitle}>My Workspaces</Text>
+            <Text style={styles.subtitle}>
+              Your teams and collaborative spaces.
+            </Text>
+          </View>
 
           <Pressable
-            style={[
-              styles.primaryButton,
-              isCreating && styles.disabledButton,
-            ]}
-            onPress={handleCreateWorkspace}
-            disabled={isCreating}
+            onPress={loadWorkspaces}
+            disabled={isLoading}
+            style={styles.refreshButton}
           >
-            {isCreating ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.primaryButtonText}>
-                + Create workspace
-              </Text>
-            )}
+            <Text style={styles.refreshText}>↻ Refresh</Text>
           </Pressable>
+        </View>
+
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <View style={[styles.statIcon, styles.purpleIcon]}>
+              <Text style={styles.statIconText}>▦</Text>
+            </View>
+
+            <View style={styles.statTextContainer}>
+              <Text style={styles.statNumber}>
+                {workspaces.length}
+              </Text>
+              <Text style={styles.statLabel}>
+                Total workspaces
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.statCard}>
+            <View style={[styles.statIcon, styles.greenIcon]}>
+              <Text style={styles.statIconText}>♙</Text>
+            </View>
+
+            <View style={styles.statTextContainer}>
+              <Text style={styles.statNumber}>
+                {managerCount}
+              </Text>
+              <Text style={styles.statLabel}>
+                Manager access
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.statCard}>
+            <View style={[styles.statIcon, styles.orangeIcon]}>
+              <Text style={styles.statIconText}>◇</Text>
+            </View>
+
+            <View style={styles.statTextContainer}>
+              <Text style={styles.statNumber}>
+                {developerCount}
+              </Text>
+              <Text style={styles.statLabel}>
+                Developer access
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.createCard}>
+          <View style={styles.createHeader}>
+            <View style={styles.createIcon}>
+              <Text style={styles.createIconText}>＋</Text>
+            </View>
+
+            <View style={styles.createHeadingText}>
+              <Text style={styles.sectionTitle}>
+                Create a workspace
+              </Text>
+              <Text style={styles.sectionDescription}>
+                Start a new space for your team.
+              </Text>
+            </View>
+
+            <View style={styles.optionalBadge}>
+              <Text style={styles.optionalBadgeText}>NEW</Text>
+            </View>
+          </View>
+
+          <View style={styles.formFields}>
+            <View style={styles.field}>
+              <Text style={styles.label}>Workspace name</Text>
+
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. University Project"
+                placeholderTextColor={colors.muted}
+                value={name}
+                onChangeText={setName}
+                maxLength={120}
+                editable={!isCreating}
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>
+                Description
+                <Text style={styles.optionalText}> (optional)</Text>
+              </Text>
+
+              <TextInput
+                style={[styles.input, styles.descriptionInput]}
+                placeholder="Tell us what this workspace is about..."
+                placeholderTextColor={colors.muted}
+                value={description}
+                onChangeText={setDescription}
+                maxLength={500}
+                multiline
+                textAlignVertical="top"
+                editable={!isCreating}
+              />
+            </View>
+          </View>
+
+          <View style={styles.createFooter}>
+            <Text style={styles.formHint}>
+              Keep your teams and projects organized.
+            </Text>
+
+            <Pressable
+              style={[
+                styles.primaryButton,
+                isCreating && styles.disabledButton,
+              ]}
+              onPress={handleCreateWorkspace}
+              disabled={isCreating}
+            >
+              {isCreating ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.primaryButtonText}>
+                  + Create workspace
+                </Text>
+              )}
+            </Pressable>
+          </View>
 
           {error ? (
-            <Text style={styles.errorText}>{error}</Text>
+            <View style={styles.messageError}>
+              <Text style={styles.messageText}>{error}</Text>
+            </View>
           ) : null}
 
           {success ? (
-            <Text style={styles.successText}>{success}</Text>
+            <View style={styles.messageSuccess}>
+              <Text style={styles.messageText}>{success}</Text>
+            </View>
           ) : null}
         </View>
 
         <View style={styles.listHeader}>
           <View>
-            <Text style={styles.sectionTitle}>Your workspaces</Text>
-            <Text style={styles.listSubtitle}>
-              {workspaces.length}{' '}
-              {workspaces.length === 1 ? 'workspace' : 'workspaces'}
+            <Text style={styles.sectionTitle}>
+              Your workspaces
+            </Text>
+            <Text style={styles.sectionDescription}>
+              Access and manage your collaborative spaces.
             </Text>
           </View>
 
-          <Pressable onPress={loadWorkspaces} disabled={isLoading}>
-            <Text style={styles.refreshText}>Refresh</Text>
-          </Pressable>
+          <Text style={styles.workspaceCount}>
+            {workspaces.length} total
+          </Text>
         </View>
 
         {isLoading ? (
           <View style={styles.emptyContainer}>
-            <ActivityIndicator size="large" color="#2563EB" />
+            <ActivityIndicator
+              size="large"
+              color={colors.primary}
+            />
             <Text style={styles.loadingText}>
               Loading workspaces...
             </Text>
           </View>
         ) : error && workspaces.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Text style={styles.errorText}>{error}</Text>
+            <Text style={styles.emptyTitle}>
+              Couldn't load workspaces
+            </Text>
+            <Text style={styles.muted}>{error}</Text>
 
             <Pressable
-              style={styles.retryButton}
+              style={styles.primaryButton}
               onPress={loadWorkspaces}
             >
-              <Text style={styles.retryButtonText}>Try again</Text>
+              <Text style={styles.primaryButtonText}>
+                Try again
+              </Text>
             </Pressable>
           </View>
         ) : workspaces.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>No workspaces yet</Text>
+            <View style={styles.emptyIcon}>
+              <Text style={styles.emptyIconText}>▦</Text>
+            </View>
 
-            <Text style={styles.emptyText}>
+            <Text style={styles.emptyTitle}>
+              Your workspace journey starts here
+            </Text>
+
+            <Text style={styles.muted}>
               Create your first workspace using the form above.
             </Text>
           </View>
@@ -253,50 +446,60 @@ export default function WorkspacesScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${workspace.name} workspace`}
               >
-                <View style={styles.workspaceHeader}>
+                <View style={styles.cardTop}>
                   <View style={styles.workspaceIcon}>
                     <Text style={styles.workspaceIconText}>
                       {workspace.name.charAt(0).toUpperCase()}
                     </Text>
                   </View>
 
-                  <View style={styles.workspaceInfo}>
-                    <Text style={styles.workspaceName}>
+                  <View style={styles.cardTitleContainer}>
+                    <Text
+                      style={styles.workspaceName}
+                      numberOfLines={1}
+                    >
                       {workspace.name}
                     </Text>
 
-                    <Text style={styles.workspaceDescription}>
-                      {workspace.description || 'No description provided.'}
+                    <Text style={styles.workspaceMeta}>
+                      Workspace #{workspace.id}
                     </Text>
+                  </View>
+
+                  <View style={styles.cardArrow}>
+                    <Text style={styles.arrowText}>↗</Text>
                   </View>
                 </View>
 
+                <Text
+                  style={styles.workspaceDescription}
+                  numberOfLines={2}
+                >
+                  {workspace.description ||
+                    'No description provided.'}
+                </Text>
+
+                <View style={styles.cardDivider} />
+
                 <View style={styles.workspaceFooter}>
-                  <View
-                    style={[
-                      styles.roleBadge,
-                      workspace.current_user_role === 'manager'
-                        ? styles.managerBadge
-                        : workspace.current_user_role === 'admin'
-                          ? styles.adminBadge
-                          : styles.developerBadge,
-                    ]}
-                  >
-                    <Text
+                  <View style={styles.roleSection}>
+                    <View
                       style={[
-                        styles.roleText,
+                        styles.roleDot,
                         workspace.current_user_role === 'manager'
-                          ? styles.managerText
+                          ? styles.managerDot
                           : workspace.current_user_role === 'admin'
-                            ? styles.adminText
-                            : styles.developerText,
+                            ? styles.adminDot
+                            : styles.developerDot,
                       ]}
-                    >
+                    />
+
+                    <Text style={styles.roleLabel}>
                       {workspace.current_user_role}
                     </Text>
                   </View>
 
-                  <Text style={styles.openWorkspaceText}>
+                  <Text style={styles.openText}>
                     Open workspace →
                   </Text>
                 </View>
@@ -309,305 +512,601 @@ export default function WorkspacesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
+function createStyles(
+  colors: ReturnType<typeof useTheme>['colors'],
+  isDark: boolean,
+  isWide: boolean
+) {
+  return StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  container: {
-    flexGrow: 1,
-    alignItems: 'center',
-    padding: 24,
-    paddingTop: 24,
-    paddingBottom: 60,
-  },
+    container: {
+      width: '100%',
+      maxWidth: 1200,
+      alignSelf: 'center',
+      padding: 26,
+      paddingBottom: 60,
+      gap: 28,
+    },
 
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    padding: 24,
-  },
+    centered: {
+      flex: 1,
+      backgroundColor: colors.background,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
 
-  header: {
-    width: '100%',
-    maxWidth: 750,
-    marginBottom: 28,
-  },
+    hero: {
+      backgroundColor: isDark ? '#302853' : '#6955E8',
+      borderRadius: 22,
+      padding: 30,
+      minHeight: 235,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      overflow: 'hidden',
+      position: 'relative',
+    },
 
-  backLink: {
-    color: '#2563EB',
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 24,
-  },
+    heroContent: {
+      flex: 1,
+      zIndex: 2,
+    },
 
-  title: {
-    fontSize: 30,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
+    heroEyebrow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      marginBottom: 18,
+    },
 
-  subtitle: {
-    marginTop: 8,
-    fontSize: 15,
-    lineHeight: 22,
-    color: '#64748B',
-    textAlign: 'center',
-  },
+    heroDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: '#A99CFF',
+    },
 
-  card: {
-    width: '100%',
-    maxWidth: 750,
-    padding: 24,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 32,
-  },
+    heroEyebrowText: {
+      color: '#D9D2FF',
+      fontSize: 9,
+      fontWeight: '700',
+      letterSpacing: 1.5,
+    },
 
-  sectionTitle: {
-    fontSize: 19,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
+    heroTitle: {
+      color: '#FFFFFF',
+      fontSize: 28,
+      lineHeight: 38,
+      fontWeight: '700',
+      maxWidth: 440,
+    },
 
-  label: {
-    marginTop: 20,
-    marginBottom: 8,
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#334155',
-  },
+    heroDescription: {
+      color: '#E3DEFF',
+      fontSize: 12,
+      lineHeight: 20,
+      marginTop: 10,
+      maxWidth: 440,
+    },
 
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 9,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: '#0F172A',
-    backgroundColor: '#FFFFFF',
-  },
+    heroButton: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      backgroundColor: '#FFFFFF',
+      paddingVertical: 12,
+      paddingHorizontal: 17,
+      borderRadius: 11,
+      marginTop: 22,
+    },
 
-  descriptionInput: {
-    minHeight: 90,
-  },
+    heroButtonText: {
+      color: '#5743D5',
+      fontSize: 11,
+      fontWeight: '700',
+    },
 
-  primaryButton: {
-    marginTop: 22,
-    backgroundColor: '#2563EB',
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+    heroButtonArrow: {
+      color: '#5743D5',
+      fontSize: 17,
+      fontWeight: '700',
+    },
 
-  disabledButton: {
-    opacity: 0.6,
-  },
+    heroDecoration: {
+      width: 230,
+      height: 190,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
+    heroOrbOuter: {
+      width: 175,
+      height: 175,
+      borderRadius: 90,
+      backgroundColor: 'rgba(255,255,255,0.10)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.18)',
+    },
 
-  errorText: {
-    marginTop: 14,
-    color: '#DC2626',
-    fontSize: 14,
-    lineHeight: 20,
-  },
+    heroOrbInner: {
+      width: 120,
+      height: 120,
+      borderRadius: 60,
+      backgroundColor: 'rgba(255,255,255,0.18)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.3)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  successText: {
-    marginTop: 14,
-    color: '#15803D',
-    fontSize: 14,
-  },
+    heroOrbLetter: {
+      color: '#FFFFFF',
+      fontSize: 75,
+      fontWeight: '700',
+    },
 
-  listHeader: {
-    width: '100%',
-    maxWidth: 750,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
+    heroSmallOrb: {
+      width: 35,
+      height: 35,
+      borderRadius: 18,
+      backgroundColor: '#A99CFF',
+      position: 'absolute',
+      right: 12,
+      top: 12,
+    },
 
-  listSubtitle: {
-    marginTop: 5,
-    fontSize: 13,
-    color: '#64748B',
-  },
+    pageHeading: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 12,
+    },
 
-  refreshText: {
-    color: '#2563EB',
-    fontWeight: '600',
-    fontSize: 14,
-  },
+    pageTitle: {
+      color: colors.text,
+      fontSize: 28,
+      fontWeight: '700',
+      letterSpacing: -0.6,
+    },
 
-  loadingText: {
-    marginTop: 12,
-    color: '#64748B',
-    fontSize: 14,
-  },
+    subtitle: {
+      color: colors.textSecondary,
+      fontSize: 11,
+      marginTop: 6,
+    },
 
-  emptyContainer: {
-    width: '100%',
-    maxWidth: 750,
-    minHeight: 150,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
+    refreshButton: {
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: 11,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
 
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#334155',
-  },
+    refreshText: {
+      color: colors.primary,
+      fontSize: 10,
+      fontWeight: '500',
+    },
 
-  emptyText: {
-    marginTop: 8,
-    color: '#64748B',
-    fontSize: 14,
-    textAlign: 'center',
-  },
+    statsRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 14,
+    },
 
-  retryButton: {
-    marginTop: 16,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: '#2563EB',
-    borderRadius: 8,
-  },
+    statCard: {
+      flex: 1,
+      minWidth: 175,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+      padding: 18,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+    },
 
-  retryButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
+    statIcon: {
+      width: 47,
+      height: 47,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  workspaceList: {
-    width: '100%',
-    maxWidth: 750,
-    gap: 14,
-  },
+    purpleIcon: {
+      backgroundColor: colors.primaryLight,
+    },
 
-  workspaceCard: {
-    backgroundColor: '#FFFFFF',
-    padding: 20,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
+    greenIcon: {
+      backgroundColor: colors.successLight,
+    },
 
-  workspaceCardPressed: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#93C5FD',
-  },
+    orangeIcon: {
+      backgroundColor: colors.warningLight,
+    },
 
-  workspaceHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
+    statIconText: {
+      fontSize: 22,
+      fontWeight: '700',
+      color: colors.primary,
+    },
 
-  workspaceIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: '#DBEAFE',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+    statTextContainer: {
+      flex: 1,
+    },
 
-  workspaceIconText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1D4ED8',
-  },
+    statNumber: {
+      fontSize: 29,
+      fontWeight: '700',
+      color: colors.text,
+      letterSpacing: -0.8,
+    },
 
-  workspaceInfo: {
-    flex: 1,
-  },
+    statLabel: {
+      fontSize: 11,
+      color: colors.textSecondary,
+      marginTop: 3,
+    },
 
-  workspaceName: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
+    createCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 19,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 24,
+    },
 
-  workspaceDescription: {
-    marginTop: 5,
-    fontSize: 13,
-    lineHeight: 19,
-    color: '#64748B',
-  },
+    createHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 24,
+      gap: 13,
+    },
 
-  workspaceFooter: {
-    marginTop: 18,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    createIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 15,
+      backgroundColor: colors.primaryLight,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
 
-  roleBadge: {
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
+    createIconText: {
+      color: colors.primary,
+      fontSize: 27,
+      fontWeight: '700',
+    },
 
-  managerBadge: {
-    backgroundColor: '#DBEAFE',
-  },
+    createHeadingText: {
+      flex: 1,
+    },
 
-  developerBadge: {
-    backgroundColor: '#F1F5F9',
-  },
+    sectionTitle: {
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '700',
+    },
 
-  adminBadge: {
-    backgroundColor: '#EDE9FE',
-  },
+    sectionDescription: {
+      color: colors.textSecondary,
+      fontSize: 11,
+      marginTop: 5,
+    },
 
-  roleText: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'capitalize',
-  },
+    optionalBadge: {
+      backgroundColor: colors.primaryLight,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 20,
+    },
 
-  managerText: {
-    color: '#1D4ED8',
-  },
+    optionalBadgeText: {
+      color: colors.primary,
+      fontSize: 9,
+      fontWeight: '700',
+      letterSpacing: 1,
+    },
 
-  developerText: {
-    color: '#475569',
-  },
+    formFields: {
+      flexDirection: isWide ? 'row' : 'column',
+      gap: 18,
+    },
 
-  adminText: {
-    color: '#6D28D9',
-  },
+    field: {
+      flex: 1,
+      gap: 9,
+    },
 
-  openWorkspaceText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#2563EB',
-  },
+    label: {
+      fontSize: 11,
+      fontWeight: '500',
+      color: colors.text,
+    },
 
-  workspaceId: {
-    fontSize: 12,
-    color: '#94A3B8',
-  },
-});
+    optionalText: {
+      color: colors.muted,
+      fontWeight: '400',
+    },
+
+    input: {
+      fontFamily: FONT.regular,
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 11,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 12,
+      color: colors.text,
+      backgroundColor: colors.surfaceSecondary,
+    },
+
+    descriptionInput: {
+      minHeight: 90,
+    },
+
+    createFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: 14,
+      marginTop: 20,
+    },
+
+    formHint: {
+      fontSize: 10,
+      color: colors.muted,
+    },
+
+    primaryButton: {
+      backgroundColor: colors.primary,
+      borderRadius: 11,
+      paddingVertical: 13,
+      paddingHorizontal: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    disabledButton: {
+      opacity: 0.6,
+    },
+
+    primaryButtonText: {
+      color: '#FFFFFF',
+      fontSize: 11,
+      fontWeight: '700',
+    },
+
+    messageError: {
+      marginTop: 16,
+      backgroundColor: colors.dangerLight,
+      borderRadius: 10,
+      padding: 12,
+    },
+
+    messageSuccess: {
+      marginTop: 16,
+      backgroundColor: colors.successLight,
+      borderRadius: 10,
+      padding: 12,
+    },
+
+    messageText: {
+      color: colors.text,
+      fontSize: 10,
+      lineHeight: 17,
+    },
+
+    listHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: 12,
+    },
+
+    workspaceCount: {
+      color: colors.primary,
+      fontSize: 10,
+      fontWeight: '500',
+      backgroundColor: colors.primaryLight,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 20,
+    },
+
+    workspaceList: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 16,
+    },
+
+    workspaceCard: {
+      width: isWide ? '48.8%' : '100%',
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 17,
+      padding: 19,
+    },
+
+    workspaceCardPressed: {
+      backgroundColor: colors.surfaceSecondary,
+      borderColor: colors.primary,
+      opacity: 0.9,
+    },
+
+    cardTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 13,
+    },
+
+    workspaceIcon: {
+      width: 49,
+      height: 49,
+      borderRadius: 15,
+      backgroundColor: colors.primaryLight,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+
+    workspaceIconText: {
+      fontSize: 21,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+
+    cardTitleContainer: {
+      flex: 1,
+    },
+
+    workspaceName: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.text,
+    },
+
+    workspaceMeta: {
+      fontSize: 10,
+      color: colors.muted,
+      marginTop: 5,
+    },
+
+    cardArrow: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      backgroundColor: colors.surfaceSecondary,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+
+    arrowText: {
+      color: colors.primary,
+      fontSize: 19,
+      fontWeight: '700',
+    },
+
+    workspaceDescription: {
+      marginTop: 17,
+      fontSize: 10,
+      lineHeight: 17,
+      color: colors.textSecondary,
+      minHeight: 40,
+    },
+
+    cardDivider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginTop: 17,
+      marginBottom: 14,
+    },
+
+    workspaceFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+
+    roleSection: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+    },
+
+    roleDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+
+    managerDot: {
+      backgroundColor: colors.primary,
+    },
+
+    adminDot: {
+      backgroundColor: '#A78BFA',
+    },
+
+    developerDot: {
+      backgroundColor: colors.success,
+    },
+
+    roleLabel: {
+      fontSize: 10,
+      fontWeight: '500',
+      color: colors.textSecondary,
+      textTransform: 'capitalize',
+    },
+
+    openText: {
+      fontSize: 10,
+      fontWeight: '500',
+      color: colors.primary,
+    },
+
+    emptyContainer: {
+      minHeight: 220,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 18,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 28,
+      gap: 12,
+    },
+
+    emptyIcon: {
+      width: 58,
+      height: 58,
+      borderRadius: 18,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 4,
+    },
+
+    emptyIconText: {
+      fontSize: 27,
+      color: colors.primary,
+    },
+
+    emptyTitle: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.text,
+      textAlign: 'center',
+    },
+
+    muted: {
+      fontSize: 10,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      lineHeight: 17,
+    },
+
+    loadingText: {
+      color: colors.textSecondary,
+      fontSize: 10,
+      marginTop: 8,
+    },
+  });
+}

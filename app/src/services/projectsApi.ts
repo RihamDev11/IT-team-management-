@@ -21,6 +21,8 @@ export interface ProjectMember {
     full_name?: string;
     email: string;
     role: 'admin' | 'manager' | 'developer';
+    is_active?: boolean;
+    created_at?: string | null;
   } | null;
 }
 
@@ -32,7 +34,7 @@ export interface PaginatedResponse<T> {
   pages: number;
 }
 
-// List projects in a workspace.
+// GET /api/workspaces/:workspaceId/projects
 export async function fetchWorkspaceProjects(
   workspaceId: number,
   page = 1,
@@ -43,7 +45,7 @@ export async function fetchWorkspaceProjects(
   );
 }
 
-// Create a project.
+// POST /api/workspaces/:workspaceId/projects
 export async function createProject(
   workspaceId: number,
   payload: {
@@ -62,7 +64,7 @@ export async function createProject(
   return response.project;
 }
 
-// Fetch project details.
+// GET /api/projects/:projectId
 export async function fetchProject(
   projectId: number
 ): Promise<Project> {
@@ -73,7 +75,7 @@ export async function fetchProject(
   return response.project;
 }
 
-// Update a project.
+// PATCH /api/projects/:projectId
 export async function updateProject(
   projectId: number,
   payload: {
@@ -92,7 +94,7 @@ export async function updateProject(
   return response.project;
 }
 
-// Delete a project.
+// DELETE /api/projects/:projectId
 export async function deleteProject(
   projectId: number
 ): Promise<void> {
@@ -104,7 +106,7 @@ export async function deleteProject(
   );
 }
 
-// Fetch project members.
+// GET /api/projects/:projectId/members
 export async function fetchProjectMembers(
   projectId: number,
   page = 1,
@@ -115,17 +117,21 @@ export async function fetchProjectMembers(
   );
 }
 
-// Assign a workspace member to a project.
+// POST /api/projects/:projectId/members
+// Automatically adds workspace membership if necessary.
 export async function addProjectMember(
   projectId: number,
-  userId: number
+  email: string
 ): Promise<ProjectMember> {
-  const response = await apiRequest<{ member: ProjectMember }>(
+  const response = await apiRequest<{
+    message: string;
+    member: ProjectMember;
+  }>(
     `/api/projects/${projectId}/members`,
     {
       method: 'POST',
       body: {
-        user_id: userId,
+        email: email.trim().toLowerCase(),
       },
     }
   );
@@ -133,7 +139,7 @@ export async function addProjectMember(
   return response.member;
 }
 
-// Remove a project member.
+// DELETE /api/projects/:projectId/members/:userId
 export async function removeProjectMember(
   projectId: number,
   userId: number

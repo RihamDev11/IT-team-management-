@@ -13,6 +13,8 @@ from app.auth.permissions import (
 )
 from app.extensions import db
 from app.models.project import Project, ProjectMember
+from app.models.user import User
+from app.models.workspace import WorkspaceMember
 from app.utils.pagination import paginate_query
 from app.utils.validation import (
     PROJECT_DESC_MAX_LENGTH,
@@ -176,44 +178,86 @@ def list_project_members(project_id: int):
 @projects_bp.post("/projects/<int:project_id>/members")
 @require_project_manager
 def add_project_member(project_id: int):
-    """Assign an existing workspace member to a project (Manager only)."""
+    """Add an existing developer to a project.
+
+    Automatically creates workspace membership if necessary.
+    Manager only.
+    """
     data = request.get_json(silent=True) or {}
-    user_id = data.get("user_id")
 
-    if not isinstance(user_id, int) or isinstance(user_id, bool):
+    email = data.get("email")
+
+    if not isinstance(email, str) or not email.strip():
         return jsonify({
-            "error": "A valid user_id is required.",
+            "error": "A valid email address is required.",
         }), 400
 
-    workspace_member = get_workspace_membership(
-        g.project.workspace_id,
-        user_id,
-    )
+    email = email.strip().lower()
 
-    if not workspace_member:
+    if "@" not in email:
         return jsonify({
-            "error": "User must be a member of the workspace first.",
+            "error": "Please provide a valid email address.",
         }), 400
 
-    existing = ProjectMember.query.filter_by(
-        project_id=project_id,
-        user_id=user_id,
+    # Find the existing account.
+    user = User.query.filter(
+        db.func.lower(User.email) == email
     ).first()
 
-    if existing:
+    if not user:
+        return jsonify({
+            "error": "No account was found with that email address.",
+        }), 404
+
+    if not user.is_active:
+        return jsonify({
+            "error": "This user account is inactive.",
+        }), 400
+
+    if user.role != "developer":
+        return jsonify({
+            "error": "Only developer accounts can be added to projects.",
+        }), 400
+
+    # Prevent duplicate project assignments.
+    existing_assignment = ProjectMember.query.filter_by(
+        project_id=project_id,
+        user_id=user.id,
+    ).first()
+
+    if existing_assignment:
         return jsonify({
             "error": "User is already assigned to this project.",
         }), 409
 
+    workspace_id = g.project.workspace_id
+
+    # Automatically create workspace membership if missing.
+    workspace_member = get_workspace_membership(
+        workspace_id,
+        user.id,
+    )
+
+    if not workspace_member:
+        workspace_member = WorkspaceMember(
+            workspace_id=workspace_id,
+            user_id=user.id,
+            role="developer",
+        )
+
+        db.session.add(workspace_member)
+
+    # Assign the developer to the project.
     assignment = ProjectMember(
         project_id=project_id,
-        user_id=user_id,
+        user_id=user.id,
     )
 
     db.session.add(assignment)
     db.session.commit()
 
     return jsonify({
+        "message": "Developer successfully added to the project.",
         "member": assignment.to_dict(),
     }), 201
 
