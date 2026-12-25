@@ -8,6 +8,7 @@ export interface Project {
   description: string | null;
   created_by_id: number | null;
   created_at: string | null;
+  can_create_sprints?: boolean;
 }
 
 export interface ProjectMember {

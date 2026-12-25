@@ -137,6 +137,21 @@ def require_project_access(fn):
         g.workspace_membership
     """
 
+    return _require_project_access(fn, can_view_project)
+
+
+def require_workspace_role_project_access(fn):
+    """Authorize project access using the caller's workspace role."""
+    def can_view(project, membership, user):
+        return membership.role == "manager" or (
+            membership.role == "developer"
+            and ProjectMember.query.filter_by(project_id=project.id, user_id=user.id).first() is not None
+        )
+
+    return _require_project_access(fn, can_view)
+
+
+def _require_project_access(fn, can_view):
     @wraps(fn)
     @auth_required
     def wrapper(*args, **kwargs):
@@ -165,7 +180,7 @@ def require_project_access(fn):
                 "error": "You do not have access to this project."
             }), 403
 
-        if not can_view_project(
+        if not can_view(
             project,
             membership,
             g.current_user,

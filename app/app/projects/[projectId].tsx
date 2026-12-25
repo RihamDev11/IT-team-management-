@@ -15,6 +15,7 @@ import { Link, router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import SprintForm from '@/components/SprintForm';
 
 import {
   addProjectMember,
@@ -328,6 +329,8 @@ export default function ProjectDetailsScreen() {
             Workspaces / Projects / Details
           </Text>
         </View>
+
+        {project.can_create_sprints && <SprintForm key={project.id} projectId={project.id} />}
 
         {/* Project hero */}
         <View style={styles.hero}>

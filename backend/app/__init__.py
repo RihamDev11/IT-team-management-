@@ -16,6 +16,7 @@ from app.routes.admin import admin_bp
 from app.routes.auth import auth_bp
 from app.routes.health import health_bp
 from app.routes.projects import projects_bp
+from app.routes.sprints import sprints_bp
 from app.routes.workspaces import workspaces_bp
 
 
@@ -74,6 +75,7 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
     app.register_blueprint(admin_bp)
     app.register_blueprint(workspaces_bp)
     app.register_blueprint(projects_bp)
+    app.register_blueprint(sprints_bp)
 
     @app.cli.command("make-admin")
     @click.argument("email")

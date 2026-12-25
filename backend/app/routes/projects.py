@@ -105,7 +105,10 @@ def create_project(workspace_id: int):
 def get_project(project_id: int):  # noqa: ARG001
     """Return project details."""
     return jsonify({
-        "project": g.project.to_dict(),
+        "project": {
+            **g.project.to_dict(),
+            "can_create_sprints": g.workspace_membership.role == "manager",
+        },
     }), 200
 
 

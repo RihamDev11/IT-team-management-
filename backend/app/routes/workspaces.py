@@ -109,12 +109,10 @@ def create_workspace():
     db.session.add(workspace)
     db.session.flush()
 
-    # WorkspaceMember.role is retained for database compatibility.
-    # It does not grant global Manager permissions.
     membership = WorkspaceMember(
         workspace_id=workspace.id,
         user_id=g.current_user.id,
-        role="developer",
+        role="manager" if g.current_user.role == "manager" else "developer",
     )
 
     db.session.add(membership)
@@ -256,7 +254,7 @@ def add_workspace_member(workspace_id: int):
     membership = WorkspaceMember(
         workspace_id=workspace_id,
         user_id=user.id,
-        role="developer",
+        role="manager" if user.role == "manager" else "developer",
     )
 
     db.session.add(membership)

@@ -25,7 +25,7 @@ export default function Topbar({ onMenuPress }: Props) {
     if (pathname.startsWith('/workspaces')) return 'Workspaces';
     if (pathname.startsWith('/projects')) return 'Projects';
     if (pathname.startsWith('/tasks')) return 'All Tasks';
-    if (pathname.startsWith('/sprints')) return 'Sprints';
+    if (pathname.startsWith('/sprints')) return user?.role === 'manager' ? 'Sprints' : 'My Sprint';
     if (pathname.startsWith('/github')) return 'GitHub Activity';
     if (pathname.startsWith('/members')) return 'Members';
     if (pathname.startsWith('/notifications')) return 'Notifications';
@@ -73,7 +73,7 @@ export default function Topbar({ onMenuPress }: Props) {
       </View>
 
       <View style={styles.rightSection}>
-        <View
+        {!onMenuPress && <View
           style={[
             styles.searchContainer,
             {
@@ -93,7 +93,7 @@ export default function Topbar({ onMenuPress }: Props) {
             autoCapitalize="none"
             autoCorrect={false}
           />
-        </View>
+        </View>}
 
         <Pressable
           onPress={toggleTheme}
@@ -112,7 +112,9 @@ export default function Topbar({ onMenuPress }: Props) {
         </Pressable>
 
         <Pressable
-          onPress={() => router.push('/notifications' as any)}
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          onPress={() => router.navigate('/notifications')}
           style={({ pressed }) => [
             styles.iconButton,
             {

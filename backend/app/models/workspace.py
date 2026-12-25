@@ -128,8 +128,7 @@ class WorkspaceMember(db.Model):
         index=True,
     )
 
-    # Legacy field: retained temporarily for backward compatibility.
-    # Do not use this field to grant permissions.
+    # Scoped role used by sprint permissions.
     role = db.Column(
         db.String(32),
         nullable=False,

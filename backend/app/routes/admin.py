@@ -158,6 +158,9 @@ def update_user_role(user_id: int):
 
     old_role = target_user.role
     target_user.role = new_role
+    WorkspaceMember.query.filter_by(user_id=target_user.id, role=old_role).update(
+        {WorkspaceMember.role: new_role}
+    )
 
     # Invalidate refresh sessions issued under the previous role.
     _revoke_user_refresh_tokens(target_user.id)

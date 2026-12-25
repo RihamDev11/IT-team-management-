@@ -119,6 +119,9 @@ export default function Sidebar({
           return (
             <Pressable
               key={item.label}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: active }}
               onPress={() => navigate(item.route)}
               style={({ pressed }) => [
                 styles.navigationItem,
